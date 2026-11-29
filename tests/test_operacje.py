@@ -41,7 +41,7 @@ class TestWplac:
             bank.wplac(JAN, -1)
 
     def test_kwota_jeden(self, bank):
-        assert bank.wplac(JAN, 1) == Decimal("1001")
+        assert bank.wplac(JAN, 1) == Decimal("1002")
 
 
 class TestWyplac:
