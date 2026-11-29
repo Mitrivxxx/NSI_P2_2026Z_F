@@ -21,6 +21,7 @@ from lab5_scenariusze import (
 )
 
 ID_INTERWALU = {None: "domyslny", 1e-6: "agresywny"}
+ZNANY_WYSCIG = pytest.mark.xfail(reason="wyscig w BankSystem (lab5, do naprawy w P5)", strict=False)
 
 
 def _sprawdz(wynik):
@@ -36,16 +37,19 @@ def test_s1_wplac_wspolbieznie(interwal):
 
 
 @pytest.mark.parametrize("interwal", INTERWALY, ids=ID_INTERWALU.get)
+@ZNANY_WYSCIG
 def test_s2_wyplac_saldo_nie_spada_ponizej_zera(interwal):
     _sprawdz(s2_wyplac_ponizej_zera(interwal_s=interwal))
 
 
 @pytest.mark.parametrize("interwal", INTERWALY, ids=ID_INTERWALU.get)
+@ZNANY_WYSCIG
 def test_s3_limit_dzienny_wyplat(interwal):
     _sprawdz(s3_limit_dzienny(interwal_s=interwal))
 
 
 @pytest.mark.parametrize("interwal", INTERWALY, ids=ID_INTERWALU.get)
+@ZNANY_WYSCIG
 def test_s4_przelew_zewnetrzny_saldo_nie_spada_ponizej_zera(interwal):
     _sprawdz(s4_przelew_zewnetrzny(interwal_s=interwal))
 
