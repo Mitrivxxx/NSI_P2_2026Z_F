@@ -203,7 +203,9 @@ Warunki sukcesu:
 
 **Właściwości integracji (kontrakt):**
 
-- **jedna próba** wysyłki — bez ponawiania,
+- maksymalnie **3 próby** wysyłki (pierwsza plus 2 ponowienia) po wyjątku `ProcesorNiedostepny`,
+- rosnące opóźnienie między próbami: `0.1 s`, potem `0.2 s`,
+- saldo i historia są aktualizowane dopiero po udanej odpowiedzi procesora,
 - brak circuit breakera / redundancji (wzmocnienie to zadanie osobnego bloku),
 - jeśli `procesor` nie podano, używany jest domyślny procesor (może zawodzić losowo).
 
@@ -259,7 +261,7 @@ Klasa `ZewnetrznyProcesor`:
 - opcjonalne opóźnienie `opoznienie_s`,
 - to **świadomie kruchy** punkt integracji, nie ukryta usterka do „znalezienia” w kodzie.
 
-W testach deterministycznych należy przekazywać własny procesor (np. awaria zawsze / nigdy).
+W testach deterministycznych należy przekazywać własny procesor (np. awaria zawsze / nigdy albo `generator=random.Random(ziarno)` do powtarzalnej sekwencji awarii).
 
 ---
 

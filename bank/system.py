@@ -1,13 +1,17 @@
 import threading
+import time
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from .konto import Konto
 from .logger import niezawodnosc_logger
 from .procesor import ZewnetrznyProcesor
-from .wyjatki import KontoNieIstnieje, KontoZablokowane
+from .wyjatki import KontoNieIstnieje, KontoZablokowane, ProcesorNiedostepny
 
 LIMIT_DZIENNY_WYPLAT = Decimal("5000")
+PRZELEW_ZEWN_MAX_PROB = 3
+PRZELEW_ZEWN_POCZATKOWE_OPONIENIE_S = 0.1
+PRZELEW_ZEWN_MNOZNIK_OPONIENIA = 2
 
 
 class BankSystem:
@@ -136,10 +140,8 @@ class BankSystem:
     def przelew_zewnetrzny(self, numer_z, numer_konta_docelowego_zewn, kwota, procesor=None):
         """
         Przelew na konto spoza systemu (np. do innego banku), realizowany
-        przez zewnetrzny procesor platnosci. Implementacja jest celowo
-        naiwna -- pojedyncza proba, bez ponawiania i bez zabezpieczen na
-        wypadek niedostepnosci procesora. Wzmocnienie tej metody (retry,
-        circuit breaker, redundancja) jest zadaniem na blok P5.
+        przez zewnetrzny procesor platnosci. Przy niedostepnosci procesora
+        ponawia probe maksymalnie trzy razy z rosnacym opoznieniem.
         """
         konto_z = self._pobierz_konto(numer_z)
         if konto_z.status == "zablokowane":
@@ -149,8 +151,17 @@ class BankSystem:
             raise ValueError("Kwota przelewu musi byc dodatnia")
         if kwota > konto_z.saldo:
             raise ValueError("Niewystarczajace srodki na koncie zrodlowym")
-        proc = procesor or ZewnetrznyProcesor()
-        wynik = proc.wyslij_przelew(numer_konta_docelowego_zewn, kwota)
+        proc = procesor if procesor is not None else ZewnetrznyProcesor()
+        opoznienie_s = PRZELEW_ZEWN_POCZATKOWE_OPONIENIE_S
+        for proba in range(PRZELEW_ZEWN_MAX_PROB):
+            try:
+                wynik = proc.wyslij_przelew(numer_konta_docelowego_zewn, kwota)
+                break
+            except ProcesorNiedostepny:
+                if proba == PRZELEW_ZEWN_MAX_PROB - 1:
+                    raise
+                time.sleep(opoznienie_s)
+                opoznienie_s *= PRZELEW_ZEWN_MNOZNIK_OPONIENIA
         konto_z.saldo -= kwota
         konto_z.dodaj_wpis("przelew_zewnetrzny", kwota)
         return wynik
