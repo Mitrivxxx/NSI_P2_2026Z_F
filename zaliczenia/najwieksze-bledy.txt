@@ -1,0 +1,69 @@
+Najciekawsze błędy w projekcie
+Zespół F — system kont bankowych
+
+1. Przelew zewnętrzny schodzi poniżej zera (test niefunkcjonalny, współbieżność)
+Test: test_s4_przelew_zewnetrzny_saldo_nie_spada_ponizej_zera
+przelew_zewnetrzny sprawdza saldo, potem czeka na procesor, a dopiero później odejmuje kwotę. Nie ma blokady. Kilka wątków widzi to samo saldo i wszystkie przechodzą kontrolę.
+Skutek: przy saldzie 1000 i kwocie 10 wykonuje się 119 przelewów zamiast 100, saldo wychodzi −190. Dzieje się tak w 100 uruchomieniach na 100, także przy zwykłym przełączaniu wątków.
+Dodatkowo licznik numerów referencyjnych procesora nie jest chroniony: 119 przelewów miało tylko 100 unikalnych numerów.
+
+2. Wypłata psuje saldo i limit dzienny (test niefunkcjonalny, współbieżność)
+Testy: test_s2_wyplac_saldo_nie_spada_ponizej_zera, test_s3_limit_dzienny_wyplat
+wyplac sprawdza saldo i limit 5000, a potem odejmuje, bez self._lock. Dwa wątki przechodzą kontrolę na tym samym stanie.
+Przy częstym przełączaniu wątków saldo schodzi poniżej zera w każdym ze 100 uruchomień (0/100 zaliczonych). Limit dzienny utrzymuje się tylko w 12 na 100.
+Przelew wewnętrzny tej dziury nie ma: jest w with self._lock. Test kontrolny test_s5_kontrola_przelew_z_lockiem trzyma sumę sald 2000 (100/100).
+
+3. Komunikat o blokadzie nie zawiera numeru konta (test strukturalny i analiza statyczna)
+Test: test_konto_zrodlowe_zablokowane
+W przelew jest f"Konto {{numer_z}} jest zablokowane". Podwójne nawiasy w f-stringu wstawiają dosłowny tekst {numer_z}, a nie numer. W wyplac ten sam przypadek numer wstawia poprawnie.
+Pokrycie linii tego nie widzi, bo linia i tak się wykonuje. Widać to dopiero w asercji treści komunikatu. To samo zgłasza lint: pylint W1309 i flake8 F541.
+
+4. Zły typ danych wychodzi jako błąd Pythona (baseline, logger awarii)
+Przypadki: logger_bledow w tests/testy.py, między innymi wpłata „abc” i odsetki ze stopą „sto”.
+Te wywołania kończą się InvalidOperation z Decimal, a nie kontrolowanym ValueError.
+Liczba miesięcy albo daty historii podane jako tekst dają TypeError. System nie traktuje tego jako złych danych wejściowych.
+Dotkliwość średnia: operacja pada, ale saldo się nie zmienia. Wpis ląduje w logs/awarie.jsonl.
+
+5. Dwie luki w regułach (test czarnoskrzynkowy, wartość brzegowa)
+Test: test_bva_saldo_tuż_ponizej_zera
+utworz_konto(..., −1) zakłada konto z saldem −1, bo dokumentacja nie wymaga salda ≥ 0. Test brzegowy to zapisuje: saldo naprawdę jest −1.
+Drugie utworz_konto z tym samym numerem po cichu nadpisuje poprzednie konto. Nie ma reguły unikalności.
+Testy strukturalne tego nie pytają, bo w kodzie nie ma gałęzi „odrzuc ujemne saldo” ani „odrzuć duplikat”.
+
+Czego tu nie ma
+Odrzucenie złego numeru, kwoty zero, braku środków i zablokowanego konta to działanie zgodne z regułami, nie usterka. Niedostępny procesor na początku semestru był świadomie kruchym punktem (jedna próba). Retry (3 próby, 0,1 s i 0,2 s) zamyka tylko tę jedną próbę. Wyścigów z punktów 1 i 2 nie naprawia.
+
+
+Rodzaje testów — po jednym przykładzie
+
+Baseline, logger awarii
+Odpalamy świadomie złe wywołania i zapisujemy każdy wyjątek (czas, funkcja, argumenty, typ). Nie sprawdzamy tu „czy linia się wykonała”, tylko co system robi na złych danych.
+Przykład: logger_bledow, wpłata kwotą „abc” → InvalidOperation zamiast ValueError.
+
+Test strukturalny (biała skrzynka, pokrycie)
+Patrzymy w kod: czy test wykonał instrukcję i obie gałęzie if. Po dopisaniu brzegów wplac, wyplac i przelew mają 100% instrukcji i gałęzi.
+Przykład: test_konto_zrodlowe_zablokowane. Wchodzi w gałąź „konto zablokowane” i sprawdza treść komunikatu. Stąd widać zły f-string, czego samo pokrycie linii nie pokaże.
+
+Test mutacyjny
+Narzędzie podmienia logikę (na przykład ≤ 0 na ≤ 1) i patrzy, czy jakiś test padnie. Jak nie padnie, mutant przeżył: testy tej zmiany nie widzą. Score urósł z 53% (35/65) do 74% (48/65).
+Przykład: test_kwota_jeden. Udane wpłacenie 1 zł zabija mutanta, który odrzucał kwotę 1. Pokrycie tej luki nie widziało, bo gałąź „zła kwota” była już pokryta przez 0 i −1.
+Drugi przykład: test_przelew_rowny_saldu zabija zamianę „kwota > saldo” na „≥ saldo”.
+
+Test czarnoskrzynkowy
+Patrzymy w dokumentację, nie w kod. Klasa równoważności to grupa danych o tym samym wyniku. Wartość brzegowa to tuż przy limicie. Tablica decyzyjna składa kilka warunków naraz.
+Przykład klasy i brzegu: test_bva_numer_9_znakow oraz test_bva_numer_10_znakow. Dziewięć znaków → błąd, dokładnie dziesięć z dobrą cyfrą kontrolną → konto.
+Przykład tablicy: test_r5_procesor_niedostepny. Konto jest, kwota jest dobra, procesor nie odpowiada → ProcesorNiedostepny i saldo bez zmian. Obok jest test_r6_sukces, gdy wszystkie warunki są spełnione.
+
+Test niefunkcjonalny (współbieżność i obciążenie)
+Te same operacje z wielu wątków naraz, po 100 powtórzeń, plus pomiar czasu. Test jednowątkowy tego nie widzi.
+Przykład: test_s4_przelew_zewnetrzny_saldo_nie_spada_ponizej_zera. Oczekuje salda ≥ 0. Przy 20 wątkach saldo schodzi do −190.
+Przykład obciążenia: pomiar_lab5.py, przelew zewnętrzny z opóźnieniem procesora. Osiem wątków daje około 7,2× względem jednego wątku, bo czekanie puszcza GIL. Sama wpłata w pamięci prawie nie przyspiesza.
+
+Analiza statyczna
+Narzędzie czyta plik i nie uruchamia systemu. Radon liczy złożoność (średnia CC A, 3,2; wyciąg B, 6). Pylint i flake8 szukają stylu i oczywistych błędów.
+Przykład: pylint na bank/system.py przy linii z {{numer_z}} zgłasza f-string bez zmiennej do podstawienia. Wyścigu salda ta analiza nie widzi.
+
+Test wzorca odporności
+Sprawdza retry, nie szuka starej usterki. Procesor jest podstawiony i pada w znanej kolejności.
+Przykład: test_retry_powtarza_po_awariach_i_obciaza_konto_po_sukcesie. Dwie awarie, trzecia się udaje, saldo 1000 → 990, jedno obciążenie.
+Obok: test_po_wyczerpaniu_prob_saldo_i_historia_pozostaja_bez_zmian. Trzy porażki, saldo zostaje 1000.

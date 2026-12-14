@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>System zarządzania kontem bankowym — Zespół F</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #fff;
+    color: #163033;
+    font-family: "Segoe UI", Calibri, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 13.333in;
+    height: 7.5in;
+    position: relative;
+    overflow: hidden;
+    background: #f4f7f7;
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .pad { padding: 0.38in 0.48in 0.95in; height: 100%; }
+
+  .kicker {
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #0e6e72;
+    font-size: 11pt;
+    font-weight: 700;
+  }
+  h1 {
+    font-size: 32pt;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: #10282b;
+    margin: 0.06in 0 0.12in;
+  }
+  .lead {
+    font-size: 14.5pt;
+    line-height: 1.35;
+    color: #3d5558;
+    max-width: 12.2in;
+  }
+  .lead + .lead { margin-top: 0.08in; }
+
+  footer {
+    position: absolute;
+    left: 0.48in;
+    right: 0.48in;
+    bottom: 0.18in;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #5d7578;
+    font-size: 10pt;
+  }
+  footer .pg {
+    width: 0.32in;
+    height: 0.32in;
+    border-radius: 8px;
+    background: #0e6e72;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 10pt;
+  }
+
+  .grid { display: grid; gap: 0.14in; margin-top: 0.18in; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 0.16in 0.18in;
+    box-shadow: 0 8px 24px rgba(14, 70, 74, 0.08);
+  }
+  .stat {
+    background: #0e6e72;
+    color: #fff;
+    border-radius: 16px;
+    padding: 0.16in 0.18in 0.15in;
+  }
+  .stat.alt { background: #14959a; }
+  .stat.deep { background: #0a5559; }
+  .stat h3, .card h3 {
+    font-size: 10.5pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 0.06in;
+  }
+  .stat h3 { color: rgba(255,255,255,0.78); }
+  .card h3 { color: #0e6e72; }
+  .num {
+    font-size: 26pt;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .lbl, .card p, .stat p { font-size: 13pt; line-height: 1.3; margin-top: 0.04in; }
+  .stat p, .stat .lbl { color: rgba(255,255,255,0.92); }
+  .card p { color: #2c4447; }
+  .card ul { margin: 0.06in 0 0 0.2in; color: #2c4447; font-size: 14pt; line-height: 1.35; }
+  .card li + li { margin-top: 0.05in; }
+  .facts { margin-top: 0.14in; }
+  .facts .card p { font-size: 12.5pt; }
+  .facts .card h3 { margin-bottom: 0.03in; }
+
+  .run {
+    position: absolute;
+    left: 0.48in;
+    right: 0.48in;
+    bottom: 0.58in;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #d5e4e4;
+    padding: 0.07in 0.14in;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11pt;
+    line-height: 1.38;
+    color: #163033;
+  }
+  .run b {
+    font-family: "Segoe UI", Calibri, sans-serif;
+    font-size: 9pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #0e6e72;
+    margin-right: 0.08in;
+  }
+
+  /* title */
+  .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; height: 100%; }
+  .hero-main { padding: 0.55in 0.5in 0.5in 0.58in; display: flex; flex-direction: column; justify-content: center; background: #fff; }
+  .hero-main h1 { font-size: 40pt; max-width: 7in; }
+  .hero-side {
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.16) 0 1.2px, transparent 1.4px) 0 0 / 16px 16px,
+      linear-gradient(160deg, #14959a 0%, #0a5559 100%);
+    color: #fff;
+    padding: 0.55in 0.42in;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .hero-side .who { font-size: 20pt; font-weight: 700; line-height: 1.25; }
+  .hero-side .meta { margin-top: 0.16in; font-size: 13pt; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+  .pill {
+    display: inline-block;
+    margin-top: 0.22in;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    padding: 0.08in 0.16in;
+    font-size: 12pt;
+  }
+
+  .split { display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 0.18in; margin-top: 0.12in; align-items: stretch; }
+  .chart {
+    background: #fff;
+    border-radius: 16px;
+    padding: 0.06in 0.08in;
+    height: 4.15in;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 8px 24px rgba(14, 70, 74, 0.08);
+  }
+  .chart img { width: 100%; height: 100%; object-fit: contain; }
+  .stack { display: flex; flex-direction: column; gap: 0.1in; }
+  .formula {
+    font-family: Cambria, "Times New Roman", serif;
+    font-size: 20pt;
+    color: #0a5559;
+    background: #fff;
+    border-radius: 12px;
+    padding: 0.08in 0.14in;
+    box-shadow: 0 8px 24px rgba(14, 70, 74, 0.06);
+  }
+  .topbar {
+    height: 0.08in;
+    background: linear-gradient(90deg, #0a5559, #14959a);
+  }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="hero">
+    <div class="hero-main">
+      <div class="kicker">Niezawodność systemów informatycznych</div>
+      <h1>System zarządzania kontem bankowym</h1>
+      <p class="lead">Przez semestr badaliśmy niezawodność gotowego systemu: od logowania awarii, przez testy i analizę kodu, po model wzrostu niezawodności i wzorzec odporności.</p>
+      <div class="grid g2" style="margin-top: 0.28in; max-width: 6.8in;">
+        <div class="card"><h3>Zajęcia 1–3</h3><p>Log awarii, MTTF, pokrycie instrukcji i testy mutacyjne</p></div>
+        <div class="card"><h3>Zajęcia 4–5</h3><p>Specyfikacja, wartości brzegowe, obciążenie i wątki</p></div>
+        <div class="card"><h3>Zajęcia 6–7</h3><p>Złożoność, lint i pipeline po każdym pushu</p></div>
+        <div class="card"><h3>Zajęcia 8</h3><p>Model Goela–Okumoto i retry na przelewie</p></div>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="who">Mateusz Smaga<br>Michał Wiewiórka</div>
+      <div class="meta">NSI P2 2026Z · Zespół F</div>
+      <div class="pill">Log awarii · testy · CI · retry</div>
+    </div>
+  </div>
+  <footer><span></span><span class="pg">01</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">System pod testem</div>
+    <h1>Co robił system</h1>
+    <p class="lead">Naszym systemem był system zarządzania kontem bankowym: tworzenie i blokowanie kont, wpłaty, wypłaty oraz przelewy wewnętrzne i zewnętrzne. Do tego dochodziły odsetki, historia operacji i wyciąg miesięczny.</p>
+    <p class="lead">Przelew zewnętrzny szedł przez osobny procesor płatności, który mógł się wyłożyć. To był najsłabszy punkt systemu.</p>
+    <div class="grid g4">
+      <div class="stat"><h3>Konta</h3><p>Tworzenie, blokada, numer 10 cyfr z cyfrą kontrolną</p></div>
+      <div class="stat alt"><h3>Ruch pieniędzy</h3><p>Wpłaty, wypłaty, limit dzienny 5000</p></div>
+      <div class="stat"><h3>Przelewy</h3><p>Wewnętrzne do 1 mln oraz zewnętrzne przez procesor</p></div>
+      <div class="stat deep"><h3>Słaby punkt</h3><p>Procesor płatności może nie odpowiedzieć</p></div>
+    </div>
+    <div class="grid g4 facts">
+      <div class="card"><h3>Numer konta</h3><p>Dokładnie 10 cyfr. Ostatnia = suma pierwszych dziewięciu modulo 10.</p></div>
+      <div class="card"><h3>Wypłata</h3><p>Konto aktywne, kwota dodatnia i nie większa niż saldo oraz dzienny limit.</p></div>
+      <div class="card"><h3>Przelew wewn.</h3><p>Limit 1&nbsp;000&nbsp;000. Blokada sprawdzana tylko na koncie źródłowym.</p></div>
+      <div class="card"><h3>Przy błędzie</h3><p>Wyjątek nie zmienia salda. Wpłata przechodzi także na konto zablokowane.</p></div>
+    </div>
+  </div>
+  <footer><span>SUT</span><span class="pg">02</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 1 · Baseline</div>
+    <h1>Log awarii i pierwsze liczby</h1>
+    <p class="lead">Każde nieudane wywołanie zapisywaliśmy do logu awarii i liczyliśmy z tego MTTF oraz gęstość defektów. Większość wpisów to poprawne odrzucenia, na przykład zły numer albo brak środków. Ryzykowne były zły typ danych oraz przelew zewnętrzny z jedną próbą.</p>
+    <div class="grid g3">
+      <div class="stat"><div class="num">30 → 30</div><div class="lbl">wywołań i wpisów w logu awarii</div></div>
+      <div class="stat alt"><div class="num">0,0002 s</div><div class="lbl">MTTF</div></div>
+      <div class="stat deep"><div class="num">≈ 151</div><div class="lbl">usterek na KLOC, przy 199 liniach SUT</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Niska dotkliwość</h3><p>ValueError, KontoNieIstnieje, KontoZablokowane. Zły numer, kwota ≤ 0, brak środków, limit 1 mln, blokada. Saldo zostaje.</p></div>
+      <div class="card"><h3>Średnia</h3><p>Kwota „abc” i stopa „sto” dają InvalidOperation z Decimal. Miesiące albo daty jako tekst dają TypeError, bez walidacji.</p></div>
+      <div class="card"><h3>Wysoka</h3><p>ProcesorNiedostepny. Jedna próba, bez ponowienia, więc przelew w tym wywołaniu nie dochodzi do skutku.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> main.py, tests/testy.py, bank/logger.py → logs/awarie.jsonl</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe .\main.py</p></div>
+  <footer><span>Lab 1</span><span class="pg">03</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 2 · Testy strukturalne</div>
+    <h1>Pokrycie wpłat, wypłat i przelewów</h1>
+    <p class="lead">Mierzyliśmy, czy testy wykonują kod wpłat, wypłat i przelewów wewnętrznych: instrukcje i gałęzie. Po dopisaniu brzegów — kwota zero, blokada, limity — pokrycie tych trzech metod doszło do 100%.</p>
+    <div class="grid g3">
+      <div class="stat"><div class="num">32/37</div><div class="lbl">instrukcji na starcie, 13/18 gałęzi, 17 testów</div></div>
+      <div class="stat alt"><div class="num">100%</div><div class="lbl">instrukcji i gałęzi po 24 testach</div></div>
+      <div class="stat deep"><div class="num">f-string</div><div class="lbl">przy blokadzie przelew nie wstawia numeru konta do komunikatu</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>wplac · 7/7</h3><p>Brakowało odrzucenia kwoty ≤ 0. Po dopisaniu: 7 instrukcji i 2 gałęzie.</p></div>
+      <div class="card"><h3>wyplac · 13/13</h3><p>Brakowało blokady konta i przekroczenia limitu 5000. Potem 13 instrukcji i 8 gałęzi.</p></div>
+      <div class="card"><h3>przelew · 17/17</h3><p>Brakowało zablokowanego źródła i kwoty ponad 1 mln. Poza zakresem zostały odsetki, wyciąg i przelew zewnętrzny.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> tests/test_operacje.py, bank/system.py</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest tests/test_operacje.py --cov=bank.system --cov-branch -v</p></div>
+  <footer><span>Lab 2</span><span class="pg">04</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 3 · Testy mutacyjne</div>
+    <h1>Czy test zauważy zmianę logiki</h1>
+    <p class="lead">Pełne pokrycie z labu 2 nie wystarczyło. Mutation score startował od około 54%, bo brakowało kwoty 1 zł i przelewu równego saldu. Po dopisaniu tych przypadków score urósł do 74%. Jeden mutant był równoważny: None zamiast False przy numerze konta.</p>
+    <div class="grid g3">
+      <div class="stat"><div class="num">53%</div><div class="lbl">score na starcie, 35 z 65 mutantów</div></div>
+      <div class="stat alt"><div class="num">74%</div><div class="lbl">po uzupełnieniu brzegów, 48 z 65</div></div>
+      <div class="stat deep"><div class="num">1</div><div class="lbl">mutant równoważny, celowo niezabity</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Czego pokrycie nie widzi</h3><p>Gałąź „zła kwota” była pokryta przez 0 i −1. Mutant „≤ 0 → ≤ 1” odrzucał poprawną wpłatę 1 zł i przeżywał.</p></div>
+      <div class="card"><h3>Przelew całego salda</h3><p>Zamiana „kwota &gt; saldo” na „≥ saldo” blokuje przelew równy saldu. Przy wypłacie taki test już był, przy przelewie nie.</p></div>
+      <div class="card"><h3>Mutant równoważny</h3><p>Przy numerze konta False zamienione na None. Python traktuje oba jako „nie”, więc żaden test tego nie odróżni.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> tests/test_operacje.py, bank/system.py, coverage/gremlins/index.html</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest --gremlins --gremlin-targets=bank/system.py --gremlin-report=console,html tests/test_operacje.py</p></div>
+  <footer><span>Lab 3</span><span class="pg">05</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 4 · Testy czarnoskrzynkowe</div>
+    <h1>Specyfikacja, nie kod</h1>
+    <p class="lead">Testowaliśmy według dokumentacji: klasy równoważności i wartości brzegowe przy tworzeniu konta oraz tablicę decyzyjną przelewu zewnętrznego. Brzegi kwoty i typy wyjątków zgadzają się ze specyfikacją. Dokumentacja zostawia dwie luki.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Zgodne ze specyfikacją</h3>
+        <p>Kwota 0 i ujemna odrzucona. Kwota 1 i równa saldu przyjęta. Tablica decyzyjna daje oczekiwane wyjątki, a przy błędzie saldo się nie zmienia.</p>
+      </div>
+      <div class="stat deep">
+        <h3>Luki w dokumentacji</h3>
+        <p>Konto można utworzyć z saldem −1. Drugie utworzenie z tym samym numerem nadpisuje poprzednie konto.</p>
+      </div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Numer</h3><p>9 znaków i 11 znaków oraz zła cyfra kontrolna → ValueError. Dokładnie 10 znaków z dobrą kontrolną → konto aktywne.</p></div>
+      <div class="card"><h3>Kwota przelewu</h3><p>0 i −1 odrzucone. 1 zł i kwota równa saldu księgują się. Grosz ponad saldo → brak środków, saldo bez zmian.</p></div>
+      <div class="card"><h3>Sześć reguł</h3><p>Brak konta, blokada, kwota ≤ 0, kwota ponad saldo, procesor niedostępny, sukces. Każda niespełniona przyczyna osobno.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> tests/test_lab4.py, raporty/sut_dokumentacja.md, bank/system.py</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest tests/test_lab4.py -v</p></div>
+  <footer><span>Lab 4</span><span class="pg">06</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 5 · Obciążenie i współbieżność</div>
+    <h1>Wiele wątków na jednym koncie</h1>
+    <p class="lead">Te same operacje puszczaliśmy z wielu wątków, każdy scenariusz 100 razy. Wpłata i przelew wewnętrzny trzymają saldo. Wypłata przy częstym przełączaniu wątków oraz przelew zewnętrzny puszczają saldo poniżej zera: sprawdzenie, potem odjęcie, bez wspólnej blokady.</p>
+    <div class="grid g4">
+      <div class="stat alt"><div class="num">100/100</div><div class="lbl">wpłata i przelew wewnętrzny</div></div>
+      <div class="stat deep"><div class="num">0/100</div><div class="lbl">wypłata: saldo schodzi poniżej zera</div></div>
+      <div class="stat deep"><div class="num">12/100</div><div class="lbl">wypłata: tylko tyle razy limit dzienny się utrzymał</div></div>
+      <div class="stat"><div class="num">−190</div><div class="lbl">przelew zewnętrzny, 119 operacji zamiast 100</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Przepustowość</h3><p>Wpłata w pamięci: 8 wątków daje około 1,6× i wynik skacze. Przelew z czekaniem na procesor: 4 wątki 3,7×, 8 wątków 7,2×.</p></div>
+      <div class="card"><h3>Numery referencyjne</h3><p>119 udanych przelewów miało tylko 100 unikalnych numerów. Licznik procesora nie jest chroniony, identyfikatory się powtarzają.</p></div>
+      <div class="card"><h3>Kontrola z blokadą</h3><p>Przelew wewnętrzny trzyma self._lock. Suma sald dwóch kont zostaje 2000 w 100 uruchomieniach na 100, także przy częstym przełączaniu.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> tests/lab5_scenariusze.py, tests/test_lab5.py, tests/run_lab5_powtorzenia.py</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest tests/test_lab5.py -v</p></div>
+  <footer><span>Lab 5 · przy I/O 8 wątków daje około 7,2×</span><span class="pg">07</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 6 · Analiza statyczna</div>
+    <h1>Złożoność i lint</h1>
+    <p class="lead">Dla bank/system.py policzyliśmy złożoność cyklomatyczną, indeks utrzymywalności oraz uwagi pylint i flake8. Oceny ogólne są dobre. Jedyny prawdziwy błąd z lintera to f-string z labu 2. Wyścigów metryki nie widzą: wypłata i przelew zewnętrzny nie mają blokady.</p>
+    <div class="grid g3">
+      <div class="stat"><div class="num">A · 3,2</div><div class="lbl">średnia złożoność cyklomatyczna</div></div>
+      <div class="stat alt"><div class="num">A · 40,51</div><div class="lbl">indeks utrzymywalności</div></div>
+      <div class="stat deep"><div class="num">8,93/10</div><div class="lbl">pylint; prawdziwy błąd: komunikat przelewu</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Najwyższa złożoność</h3><p>Wyciąg miesięczny ma CC 6, ranga B. Wypłata, przelew i przelew zewnętrzny mają CC 5. Reszta metod jest w randze A.</p></div>
+      <div class="card"><h3>Lint</h3><p>Pylint: 13 uwag. Flake8: 8. Poza f-stringiem są to brakujące docstringi i zbyt długie linie. Część uwag flake8 znika przy limicie 100 znaków.</p></div>
+      <div class="card"><h3>Czego CC nie widzi</h3><p>Wypłata i przelew zewnętrzny zmieniają saldo bez blokady. Przelew wewnętrzny blokadę ma. To ten sam wyścig, który zmierzył lab 5.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Plik</b> bank/system.py</p><p><b>Pokaz</b> radon cc -s -a · radon mi -s · pylint · flake8 — na bank/system.py</p></div>
+  <footer><span>Lab 6</span><span class="pg">08</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 7 · Automatyzacja</div>
+    <h1>Pipeline po każdym wypchnięciu</h1>
+    <p class="lead">Testy uruchamia GitHub Actions przy każdej zmianie w repozytorium. Celowo zepsuta asercja zaczerwieniła pipeline, a po cofnięciu przebieg znowu był zielony. Znane wyścigi z labu 5 są widoczne jako xfail, a nie wyciszone.</p>
+    <div class="grid g4">
+      <div class="stat alt"><div class="num">55</div><div class="lbl">testów passed</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">xfail — znane wyścigi</div></div>
+      <div class="stat"><div class="num">2</div><div class="lbl">xpassed</div></div>
+      <div class="stat deep"><div class="num">93%</div><div class="lbl">pokrycie pakietu bank</div></div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Zielony</h3><p>Commit 422bc81. Wszystkie kroki zielone: 55 passed, 4 xfailed, 2 xpassed.</p></div>
+      <div class="card"><h3>Celowo zepsuty</h3><p>Commit c88f955. Asercja w teście operacji zmieniona z 1001 na 1002. Krok pytest kończy job jako failure.</p></div>
+      <div class="card"><h3>Po cofnięciu</h3><p>Commit 41e1fe9 znowu zielony. Zostały nietestowane linie w system.py: 46–47, 119 oraz 124–133.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Plik</b> .github/workflows/ci.yml</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest tests --cov=bank --cov-report=term-missing</p></div>
+  <footer><span>Lab 7</span><span class="pg">09</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 8 · Wzrost niezawodności</div>
+    <h1>Model Goela–Okumoto</h1>
+    <div class="split">
+      <div class="stack">
+        <p class="lead">Do 32 czasów wykrycia dopasowaliśmy krzywą, która szacuje, ile usterek jest w systemie i jak szybko je znajdujemy. Na początku rośnie szybko, potem się spłaszcza.</p>
+        <p class="formula">m(t) = N (1 − e<sup>−bt</sup>)</p>
+        <div class="stat">
+          <div class="num">N ≈ 67,6</div>
+          <div class="lbl">usterek łącznie · b ≈ 0,012 na godzinę · koniec danych przy około 53 h</div>
+        </div>
+        <div class="stat deep">
+          <div class="num">≈ 36</div>
+          <div class="lbl">usterek jeszcze niewykrytych. Została ponad połowa, więc testowanie warto kontynuować.</div>
+        </div>
+      </div>
+      <div class="chart">
+        <img src="../raporty/wykres_goel_okumoto.svg" alt="Skumulowana liczba usterek i dopasowanie Goela–Okumoto">
+      </div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> analiza_usterek.py, data/usterki_historyczne.csv, raporty/wykres_goel_okumoto.svg</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe .\analiza_usterek.py</p></div>
+  <footer><span>Lab 8 · niebieskie schodki to dane, czerwona krzywa to model</span><span class="pg">10</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Laboratorium 8 · Wzorzec odporności</div>
+    <h1>Ponawianie przelewu zewnętrznego</h1>
+    <p class="lead">Wcześniej jedna odpowiedź „procesor niedostępny” kończyła przelew. Teraz wysyłka jest ponawiana: maksymalnie trzy próby, przerwy 0,1 s i 0,2 s. Saldo i historia zmieniają się dopiero po udanej odpowiedzi. Po trzech porażkach wyjątek wraca, a konto zostaje nietknięte. Dłuższa awaria nadal kończy się błędem po trzech próbach.</p>
+    <div class="grid g2">
+      <div class="stat alt">
+        <h3>Chwilowa awaria</h3>
+        <div class="num">1000 → 990</div>
+        <p>Dwie nieudane próby, trzecia się udaje. Jedno obciążenie salda, jeden wpis w historii.</p>
+      </div>
+      <div class="stat deep">
+        <h3>Trwała awaria</h3>
+        <div class="num">saldo 1000</div>
+        <p>Trzy próby, wyjątek ProcesorNiedostepny. Historia pusta, środki zostają na koncie.</p>
+      </div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Tylko jeden wyjątek</h3><p>Ponawiana jest wyłącznie ProcesorNiedostepny. Zła kwota, brak środków i blokada kończą się od razu.</p></div>
+      <div class="card"><h3>Księgowanie</h3><p>Saldo schodzi i wpis w historii powstaje dopiero po udanej odpowiedzi. Przy porażce konto wygląda jak przed wywołaniem.</p></div>
+      <div class="card"><h3>Czego retry nie robi</h3><p>Nie ma circuit breakera. W prawdziwej płatności potrzebna byłaby też idempotencja, żeby nie zaksięgować przelewu dwa razy.</p></div>
+    </div>
+  </div>
+  <div class="run"><p><b>Pliki</b> bank/system.py (przelew_zewnetrzny), tests/test_przelew_zewnetrzny_retry.py</p><p><b>Pokaz</b> .\.venv\Scripts\python.exe -m pytest tests/test_przelew_zewnetrzny_retry.py -v</p></div>
+  <footer><span>Lab 8 · retry</span><span class="pg">11</span></footer>
+</section>
+
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="pad">
+    <div class="kicker">Cały semestr</div>
+    <h1>Co z tego wynika</h1>
+    <p class="lead">System wyglądał na przetestowany, a psuł się tam, gdzie pojedyncza metryka nic nie mówi. Sto procent pokrycia nie dało mocnych testów, a zielone testy jednowątkowe nie zobaczyły ujemnego salda.</p>
+    <div class="grid g3">
+      <div class="stat">
+        <h3>01</h3>
+        <p>Pokrycie, lint i testy czarnoskrzynkowe trzeba czytać razem. Każde łapie inny rodzaj błędu.</p>
+      </div>
+      <div class="stat alt">
+        <h3>02</h3>
+        <p>Najdroższy problem siedział przy procesorze płatności. Retry zamyka brak ponowienia. Wyścig salda zostaje.</p>
+      </div>
+      <div class="stat deep">
+        <h3>03</h3>
+        <p>Model zostawia około 36 niewykrytych usterek. Zielony pipeline nie jest powodem, żeby przestać testować.</p>
+      </div>
+    </div>
+    <div class="grid g3 facts">
+      <div class="card"><h3>Pokrycie a mutacje</h3><p>Lab 2 doszedł do 100% instrukcji i gałęzi. Lab 3 przy tym samym kodzie startował z mutation score 53%.</p></div>
+      <div class="card"><h3>Jednowątkowo a razem</h3><p>51 testów funkcjonalnych przechodziło. Równoległy przelew zewnętrzny i tak schodził do −190.</p></div>
+      <div class="card"><h3>Co zostało otwarte</h3><p>Retry domyka jedną próbę procesora. Wyścig salda i około 36 niewykrytych usterek zostają na później.</p></div>
+    </div>
+  </div>
+  <footer><span>Wnioski · Zespół F</span><span class="pg">12</span></footer>
+</section>
+
+</body>
+</html>

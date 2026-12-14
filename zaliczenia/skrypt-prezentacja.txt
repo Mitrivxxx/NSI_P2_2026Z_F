@@ -1,0 +1,144 @@
+SLAJD 1 — tytuł
+Czas: około 1 minuty
+
+Dzień dobry, jesteśmy Mateusz Smaga i Michał Wiewiórka, zespół F. Na tych zajęciach z niezawodności systemów informatycznych badaliśmy gotowy system zarządzania kontem bankowym. Nie budowaliśmy produktu od zera. Dostaliśmy system i przez semestr sprawdzaliśmy, jak się zachowuje, gdy coś pójdzie nie tak.
+
+Przeszliśmy całą ścieżkę: najpierw log awarii i proste wskaźniki, potem testy strukturalne, mutacyjne i czarnoskrzynkowe, później obciążenie i współbieżność, analizę statyczną kodu oraz pipeline, który odpala testy po każdym wypchnięciu. Na końcu dopasowaliśmy model wzrostu niezawodności i dołożyliśmy wzorzec odporności na przelewie zewnętrznym.
+
+Na kolejnych slajdach nie będziemy czytać sprawozdania. Pokażemy po jednym wyniku z każdego bloku i to, co z niego wynikło.
+
+
+SLAJD 2 — system
+Czas: około 1 minuty
+
+Naszym systemem był system zarządzania kontem bankowym. Dało się założyć konto i je zablokować. Numer konta ma dziesięć cyfr, a ostatnia jest cyfrą kontrolną. Potem są zwykłe operacje: wpłata, wypłata, przelew na inne konto w tym samym systemie i przelew na zewnątrz.
+
+Wypłata ma dzienny limit pięciu tysięcy. Przelew wewnętrzny ma limit miliona. Do tego system nalicza odsetki, trzyma historię operacji i umie złożyć wyciąg miesięczny.
+
+Najsłabszym miejscem od początku był przelew zewnętrzny. Nie idzie on wprost z konta na konto, tylko przez osobny procesor płatności. Ten procesor może nie odpowiedzieć. Na pierwszych zajęciach jedna taka awaria kończyła cały przelew. Do tego punktu będziemy wracać przy współbieżności i przy retry.
+
+Na dole slajdu są reguły, o które opieraliśmy testy. Wypłata wymaga aktywnego konta, dodatniej kwoty, środków i limitu dnia. Przelew wewnętrzny sprawdza blokadę tylko na źródle. Wpłata wchodzi także na konto zablokowane. Gdy operacja rzuci wyjątek, saldo zostaje bez zmian.
+
+
+SLAJD 3 — lab 1
+Czas: około 1 minuty
+
+Na pierwszych zajęciach zrobiliśmy baseline. Odpaliliśmy trzydzieści wywołań, które miały się wyłożyć, i każde z nich wpadło do logu awarii. Stąd MTTF około dwóch dziesięciotysięcznych sekundy i gęstość około stu pięćdziesięciu usterek na tysiąc linii. Te liczby są wysokie, bo liczyliśmy każdy złapany wyjątek, także taki, który system rzuca świadomie.
+
+Większość wpisów to poprawne odrzucenia: zły numer konta, kwota zero, brak środków, zablokowane konto. Pieniądze przy tym nie giną. Naprawdę ryzykowne były dwie rzeczy. Zły typ danych, na przykład kwota podana jako tekst, wychodził jako błąd Pythona, a nie jako kontrolowany błąd walidacji. I przelew zewnętrzny: procesor pada, jest jedna próba, przelew w tym wywołaniu nie dochodzi do skutku.
+
+Na dole slajdu jest komenda. Uruchamiamy main.py i widać te trzydzieści przypadków oraz plik logs/awarie.jsonl.
+
+
+SLAJD 4 — lab 2
+Czas: około 1 minuty
+
+W drugim laboratorium sprawdzaliśmy pokrycie trzech metod: wpłaty, wypłaty i przelewu wewnętrznego. Chodziło o to, czy test w ogóle wchodzi w daną linijkę i w obie strony warunku.
+
+Na starcie mieliśmy siedemnaście testów. Zostało niepokryte pięć instrukcji i pięć gałęzi: kwota zero, konto zablokowane, dzienny limit wypłat i limit miliona przy przelewie. Po dopisaniu tych brzegów jest dwadzieścia cztery testy i sto procent instrukcji oraz gałęzi w tych trzech metodach.
+
+Przy okazji wyszedł błąd komunikatu. Gdy konto źródłowe przelewu jest zablokowane, w f-stringu są podwójne nawiasy, więc do komunikatu nie wchodzi numer konta. Przy wypłacie ten sam przypadek numer wstawia. Pokrycie tego nie wyłapuje, bo linia i tak się wykonuje.
+
+Komenda na dole odpala te testy razem z pomiarem pokrycia.
+
+
+SLAJD 5 — lab 3
+Czas: około 1 minuty
+
+Sto procent pokrycia z poprzednich zajęć wyglądało dobrze, więc na trzecich sprawdziliśmy coś ostrzejszego: testy mutacyjne. Narzędzie podmienia kawałek logiki, na przykład ostrzejszy warunek kwoty, i patrzy, czy jakiś test przestanie przechodzić. Jeśli żaden nie przestanie, mutant przeżył, a testy tej zmiany nie widzą.
+
+Na starcie score wynosił pięćdziesiąt trzy procent, trzydzieści pięć zabitych mutantów na sześćdziesiąt pięć. Brakowało zwykłych brzegów: udanej wpłaty, wypłaty i przelewu na jedną złotówkę oraz przelewu równego całemu saldu. Gałąź „zła kwota” była już pokryta przez zero i minus jeden, a jedynki nikt nie sprawdzał. Po dopisaniu tych testów score urósł do siedemdziesięciu czterech procent.
+
+Został jeden mutant równoważny. Przy sprawdzaniu numeru konta False zamienione na None nic nie zmienia, bo oba znaczą „nie”. Takiego mutanta słusznie nie zabijamy.
+
+Komenda na dole odpala pytest-gremlins. Raport HTML ląduje w coverage/gremlins.
+
+
+SLAJD 6 — lab 4
+Czas: około 1 minuty
+
+Na czwartych zajęciach odeszliśmy od kodu i testowaliśmy według dokumentacji. Wzięliśmy dwie metody, których wcześniej nie rozbieraliśmy linijka po linijce: tworzenie konta oraz przelew zewnętrzny.
+
+Przy numerze konta sprawdziliśmy klasy równoważności i brzegi: dziewięć znaków, dziesięć, jedenaście, zła cyfra kontrolna. Przy kwocie przelewu: zero, minus jeden, jeden złoty, kwota równa saldu i grosz ponad saldo. Tablica decyzyjna składa kilka warunków naraz: czy konto istnieje, czy jest aktywne, czy kwota jest dodatnia, czy starcza środków i czy procesor odpowiada. Typy wyjątków zgadzają się ze specyfikacją, a przy błędzie saldo zostaje bez zmian.
+
+Dokumentacja ma dwie dziury, których testy strukturalne nie pytają. Konto da się utworzyć z saldem minus jeden, bo specyfikacja tego nie zabrania. I drugie utworzenie konta z tym samym numerem po cichu nadpisuje poprzednie. Nie ma reguły unikalności.
+
+Komenda na dole odpala tests/test_lab4.py.
+
+
+SLAJD 7 — lab 5
+Czas: około 1 minuty
+
+Testy z poprzednich zajęć były jednowątkowe i wszystkie przechodziły. Na piątych pusciliśmy te same operacje z wielu wątków naraz, każdy scenariusz sto razy.
+
+Wpłata oraz przelew wewnętrzny, który ma blokadę, trzymają saldo: sto na sto. Wypłata blokady nie ma. Sprawdza saldo i limit, a dopiero potem odejmuje. Przy częstym przełączaniu wątków dwa wywołania potrafią przejść kontrolę na tym samym stanie. Saldo schodzi poniżej zera w stu uruchomieniach na sto. Limit dzienny pięciu tysięcy utrzymuje się tylko w dwunastu na sto.
+
+Przelew zewnętrzny jest gorszy, bo między sprawdzeniem salda a odjęciem kwoty czeka na procesor. To okno wystarcza zawsze, niezależnie od przełączania wątków: zero na sto, na przykład saldo minus sto dziewięćdziesiąt przy stu dziewiętnastu przelewach zamiast stu.
+
+Przy operacjach z czekaniem osiem wątków daje około siedmiu razy większą przepustowość. Sama pamięć przez GIL prawie nie przyspiesza: wpłata przy ośmiu wątkach to około jeden i sześć dziesiątych raza i wynik skacze między pomiarami.
+
+Przy tych stu dziewiętnastu przelewach licznik procesora nie był chroniony, więc numerów referencyjnych było tylko sto unikalnych. Dla kontrastu przelew wewnętrzny ma blokadę i suma sald dwóch kont zostaje dwa tysiące w stu uruchomieniach na sto.
+
+Na dole jest pytest tych scenariuszy. Część testów jest oznaczona jako xfail, bo ten wyścig znamy.
+
+
+SLAJD 8 — lab 6
+Czas: około 1 minuty
+
+Na szóstych zajęciach patrzyliśmy na sam plik bank/system.py, bez odpalania operacji. Radon policzył złożoność cyklomatyczną: średnia A, trzy i dwie dziesiąte. Indeks utrzymywalności też A, czterdzieści i pół. Pylint dał osiem i dziewięćdziesiąt trzy na dziesięć.
+
+Z tego wynika, że plik jest krótki i da się go czytać. Najwyższą złożoność ma wyciąg miesięczny, CC sześć, ranga B. Wypłata, przelew i przelew zewnętrzny mają piątkę. Pylint zgłosił trzynaście uwag, flake8 osiem. Jedyny prawdziwy błąd, który lint złapał, to ten sam f-string z labu drugiego: komunikat o zablokowanym koncie nie wstawia numeru. Reszta to docstringi i długość linii.
+
+Czego metryki nie widzą: wypłata i przelew zewnętrzny sprawdzają saldo, a potem je zmieniają, bez wspólnej blokady. To jest ten wyścig z labu piątego. Złożoność mówi, gdzie jest dużo warunków. Nie mówi, że dwa wątki wejdą w ten sam warunek naraz.
+
+Komendy na dole to radon, pylint i flake8 na tym jednym pliku.
+
+
+SLAJD 9 — lab 7
+Czas: około 1 minuty
+
+Na siódmych zajęciach podłączyliśmy testy do GitHub Actions. Po każdym wypchnięciu i przy pull requeście pipeline stawia Pythona, instaluje pytest i odpala cały katalog testów z pokryciem pakietu bank.
+
+Zielony przebieg, który zostawiliśmy, ma pięćdziesiąt pięć testów passed, cztery xfail, dwa xpassed i dziewięćdziesiąt trzy procent pokrycia. Te cztery xfail to znane wyścigi z labu piątego. Są widoczne w wyniku, a nie wyciszone na siłę.
+
+Żeby sprawdzić, czy pipeline w ogóle potrafi się zaczerwienić, celowo zepsuliśmy jedną asercję. Job dostał status failure. Po cofnięciu zmiany przebieg znowu był zielony. Czyli błąd widać od razu po pushu, a nie dopiero gdy ktoś uruchomi testy ręcznie.
+
+Komenda na dole robi lokalnie to samo, co krok pytest w pipeline.
+
+
+SLAJD 10 — model
+Czas: około 1 minuty
+
+Na ósmych zajęciach wzięliśmy trzydzieści dwa czasy wykrycia usterek i dopasowaliśmy do nich model Goela–Okumoto. Wzór na slajdzie mówi, ile usterek model spodziewa się znaleźć do chwili t. N to szacunek wszystkich usterek w systemie. Parametr b mówi, jak szybko je znajdujemy. Krzywa rośnie szybko na początku i spłaszcza się, gdy zostaje ich coraz mniej.
+
+Wyszło N około sześćdziesięciu siedmiu i sześciu dziesiątych oraz b około dwunastu tysięcznych na godzinę. Dane kończą się przy około pięćdziesięciu trzech godzinach, kiedy znalezione są trzydzieści dwie usterki. Zostaje więc około trzydziestu sześciu. To jest estymacja, nie gwarantowana liczba, ale została ponad połowa. Stąd wniosek: testowanie warto kontynuować, a nie wydawać system.
+
+Na wykresie niebieskie schodki to prawdziwe czasy wykrycia, czerwona krzywa to dopasowanie. Widać też a, b i pozostałe usterki, około trzydzieści pięć i pół. Komenda na dole przelicza model i zapisuje ten wykres od nowa.
+
+
+SLAJD 11 — retry
+Czas: około 1 minuty
+
+Wzorzec odporności, który wdrożyliśmy, to ponawianie przelewu zewnętrznego. Wcześniej jedna odpowiedź „procesor niedostępny” kończyła operację. Teraz metoda robi maksymalnie trzy próby. Po pierwszej porażce czeka jedną dziesiątą sekundy, po drugiej dwie dziesiąte. Saldo i historia zmieniają się dopiero wtedy, gdy procesor odpowie sukcesem. Po trzech porażkach wyjątek wraca do wołającego, a konto zostaje nietknięte.
+
+Na slajdzie są dwa wyniki. Przy chwilowej awarii procesor pada dwa razy i za trzecim przechodzi: saldo z tysiąca na dziewięćset dziewięćdziesiąt, jeden wpis w historii. Przy trwałej awarii są trzy próby, wyjątek ProcesorNiedostepny, saldo zostaje tysiąc, historia pusta.
+
+Ponawiamy tylko ProcesorNiedostepny. Zła kwota, brak środków i blokada kończą się od razu. To dotyczy krótkiej niedostępności. Jeśli procesor leży dłużej, każde kolejne żądanie i tak robi swoje trzy próby i kończy się błędem. Circuit breakera nie dokładaliśmy. W prawdziwej płatności doszłaby jeszcze idempotencja, żeby niejednoznaczna odpowiedź nie zaksięgowała przelewu drugi raz.
+
+Komenda na dole odpala oba testy z pliku test_przelew_zewnetrzny_retry.py. Tu je uruchamiamy.
+
+
+SLAJD 12 — wnioski
+Czas: około 1 minuty
+
+Najbardziej zaskakujące było to, że system wyglądał na przetestowany, a psuł się w miejscach, których jedna liczba nie pokazuje. Sto procent pokrycia instrukcji, a mutacje na starcie labu trzeciego zabijały tylko około połowy zmian. Testy funkcjonalne z labu czwartego były zielone, bo szły pojedynczo, w jednym wątku, i nie mogły zobaczyć ujemnego salda przy równoległym przelewie.
+
+Z całego semestru zostają trzy wnioski.
+
+Po pierwsze, pokrycie, lint i testy czarnoskrzynkowe trzeba czytać razem. Każde łapie inny rodzaj błędu: niewykonaną gałąź, zły komunikat albo lukę w specyfikacji.
+
+Po drugie, najdroższy problem siedział przy procesorze płatności. Najpierw brak ponowienia, potem wyścig salda. Retry zamyka pierwszą dziurę. Wyścigu nie zamyka, bo sprawdzenie środków i odjęcie kwoty nadal nie są jedną operacją.
+
+Po trzecie, model Goela–Okumoto zostawia około trzydziestu sześciu niewykrytych usterek. Zielony pipeline jest potrzebny, ale nie jest jeszcze powodem, żeby przestać testować.
+
+Dziękujemy.

@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.4cm}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{Sprawozdanie końcowe\\[0.3em]
+\large System zarządzania kontem bankowym}
+\author{Mateusz Smaga \and Michał Wiewiórka\\ Zespół F}
+\date{NSI P2 2026Z}
+
+\begin{document}
+\maketitle
+
+\section{Opis SUT i zespołu}
+
+Zespół F (Mateusz Smaga, Michał Wiewiórka) badał gotowy system zarządzania kontem bankowym, moduł \texttt{bank.BankSystem}. Repozytorium: \texttt{https://github.com/Mitrivxxx/NSI\_P2\_2026Z\_F}.
+
+System tworzy i blokuje konta, przyjmuje wpłaty i wypłaty, wykonuje przelewy wewnętrzne oraz zewnętrzne, nalicza odsetki i udostępnia historię oraz wyciąg miesięczny. Numer konta ma 10 cyfr, ostatnia jest cyfrą kontrolną. Wypłata ma dzienny limit 5000, przelew wewnętrzny limit 1\,000\,000. Przy wyjątku saldo się nie zmienia. Najsłabszym punktem jest zewnętrzny procesor płatności: może nie odpowiedzieć, a na starcie semestru przelew miał wtedy jedną próbę.
+
+\section{Baseline: wstępne MTTF, gęstość defektów i logger awarii}
+
+Każdy wyjątek z metod publicznych zapisuje dekorator do \texttt{logs/awarie.jsonl}: czas, funkcję, argumenty, typ wyjątku i komunikat. Trzydzieści wywołań z \texttt{logger\_bledow} dało 30 wpisów.
+
+\[
+\mathrm{MTTF}=\frac{0{,}00610\,\mathrm{s}}{30}\approx 0{,}00020\,\mathrm{s}.
+\]
+Przy 199 liniach kodu SUT jest \(0{,}199\) KLOC, więc gęstość wynosi \(30/0{,}199\approx 151\) usterek na KLOC. Liczba jest wysoka, bo w liczniku są też poprawne odrzucenia (zły numer, kwota niedodatnia, brak środków, blokada). Średnią dotkliwość mają złe typy danych (\texttt{InvalidOperation}, \texttt{TypeError}), wysoką --- niedostępny procesor bez ponowienia.
+
+\section{Testy strukturalne: pokrycie kodu i testy mutacyjne}
+
+Dla \texttt{wplac}, \texttt{wyplac} i \texttt{przelew} przy 17 testach pokryte było 32/37 instrukcji i 13/18 gałęzi. Brakowało kwoty \(\le 0\), konta zablokowanego, limitu dziennego i limitu 1 mln. Po dopisaniu brzegów 24 testy dają 100\% instrukcji i gałęzi: wpłata 7/7, wypłata 13/13, przelew 17/17. Przy zablokowanym źródle przelewu f-string ma podwójne nawiasy, więc numer konta nie wchodzi do komunikatu.
+
+Mutation score przy pełnym pokryciu startował od 53\% (35/65). Brakowało kwoty 1 zł i przelewu równego saldu. Po tych testach score wynosi 74\% (48/65). Jeden mutant jest równoważny (\texttt{None} zamiast \texttt{False} przy numerze konta) i słusznie pozostaje niezabity. Pokrycie mówi, że linia się wykonała; mutacja sprawdza, czy test zauważy zmianę logiki.
+
+\section{Testy funkcjonalne i niefunkcjonalne}
+
+Według dokumentacji, nie według kodu, zbadano tworzenie konta (klasy równoważności i wartości brzegowe numeru: 9, 10 i 11 znaków oraz cyfra kontrolna) oraz przelew zewnętrzny (brzegi kwoty i tablica decyzyjna: brak konta, blokada, kwota \(\le 0\), kwota ponad saldo, procesor niedostępny, sukces). Brzegi kwoty i typy wyjątków są zgodne ze specyfikacją. Dokumentacja ma dwie luki: konto da się utworzyć z saldem \(-1\), a drugie utworzenie z tym samym numerem nadpisuje poprzednie.
+
+Testy jednowątkowe tego nie pokazują, więc te same operacje puszczono z wielu wątków, po 100 razy. Wpłata i przelew wewnętrzny (ma \texttt{self.\_lock}) przechodzą 100/100. Wypłata przy częstym przełączaniu wątków psuje saldo (0/100) i limit dzienny (utrzymany tylko w 12/100): sprawdzenie i odjęcie nie są atomowe. Przelew zewnętrzny w oknie czekania na procesor zawsze schodzi poniżej zera (0/100), na przykład saldo \(-190\) przy 119 przelewach zamiast 100; unikalnych numerów referencyjnych było 100. Przy operacji z czekaniem 8 wątków daje około \(7{,}2\times\). Sama pamięć przez GIL prawie nie przyspiesza.
+
+\section{Analiza statyczna: metryki złożoności i przegląd kodu}
+
+Dla \texttt{bank/system.py} średnia złożoność cyklomatyczna to A (3,2), indeks utrzymywalności A (40,51), pylint 8,93/10. Najwyższe CC ma wyciąg miesięczny: 6, ranga B. Wypłata, przelew i przelew zewnętrzny mają CC 5. Jedyny prawdziwy błąd z pylint i flake8 to f-string z sekcji~3. Reszta uwag to docstringi i długość linii. Metryki nie widzą wyścigu: wypłata i przelew zewnętrzny zmieniają saldo bez blokady, przelew wewnętrzny blokadę ma.
+
+\section{Automatyzacja: pipeline CI}
+
+GitHub Actions (\texttt{.github/workflows/ci.yml}) po pushu i przy pull requeście stawia Pythona 3.12 i uruchamia \texttt{pytest tests} z pokryciem pakietu \texttt{bank}. Zielony przebieg (commit \texttt{422bc81}): 55 passed, 4 xfailed, 2 xpassed, pokrycie 93\%. Cztery \texttt{xfail} to znane wyścigi z sekcji~4, widoczne w wyniku, a nie wyciszone. Celowa zmiana asercji z 1001 na 1002 (commit \texttt{c88f955}) zaczerwieniła pipeline; po cofnięciu (\texttt{41e1fe9}) przebieg znowu był zielony. Nadal nietestowane są między innymi linie odblokowania konta i część wyciągu.
+
+\section{Model wzrostu niezawodności i wzorzec odporności}
+
+Do 32 czasów wykrycia dopasowano model Goela--Okumoto
+\[
+m(t)=N\bigl(1-e^{-bt}\bigr).
+\]
+Wyszło \(N\approx 67{,}6\) usterek łącznie i \(b\approx 0{,}012\) na godzinę. Dane kończą się przy około 53 h, więc zostaje około 36 usterek. To estymacja. Została ponad połowa, więc testowanie warto kontynuować, a nie wydawać system.
+
+W \texttt{przelew\_zewnetrzny} jest retry wyłącznie po \texttt{ProcesorNiedostepny}: maksymalnie 3 próby, przerwy 0,1 s i 0,2 s. Saldo i historia zmieniają się dopiero po udanej odpowiedzi. Dwie awarie i trzeci sukces dają saldo \(1000\to 990\) i jeden wpis. Trzy porażki zostawiają saldo 1000 i pustą historię. Nie ma circuit breakera: dłuższa awaria nadal kończy się błędem po trzech próbach. Retry nie usuwa wyścigu salda.
+
+\section{Podsumowanie}
+
+Najważniejszy wniosek semestru: system wyglądał na przetestowany, a psuł się tam, gdzie pojedyncza metryka nic nie mówi. Sto procent pokrycia instrukcji nie dało mocnych testów (mutation score od 53\%). Zielone testy funkcjonalne były jednowątkowe i nie zobaczyły ujemnego salda przy równoległym przelewie. Pokrycie, lint i testy czarnoskrzynkowe trzeba czytać razem. Retry zamyka brak ponowienia przy procesorze, wyścigu salda nie zamyka, a model zostawia około 36 niewykrytych usterek.
+
+\end{document}
